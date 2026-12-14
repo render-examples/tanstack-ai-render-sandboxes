@@ -10,12 +10,12 @@ async function main() {
   process.once('SIGINT', abort)
   process.once('SIGTERM', abort)
   try {
-    const sql = await writeQuery(agent, controller)
+    const query = await writeQuery(agent, controller)
     controller.signal.throwIfAborted()
-    const report = await verifyQuery(sql, controller.signal)
+    const report = await verifyQuery(query, controller.signal)
     await mkdir('output', { recursive: true })
     const directory = await mkdtemp('output/' + agent.name + '-')
-    await writeFile(directory + '/reconcile.sql', sql)
+    await writeFile(directory + '/reconcile.sql', query.bytes)
     await writeFile(directory + '/exceptions.json', JSON.stringify(report, null, 2) + '\n')
     for (const { statement, rows } of report) {
       console.log(statement)
