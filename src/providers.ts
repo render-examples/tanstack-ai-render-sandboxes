@@ -24,7 +24,7 @@ export function selectAgent(name: string | undefined, env: NodeJS.ProcessEnv) {
   }
   return {
     name,
-    adapter: codexText('gpt-5.3-codex', { authMode: 'api-key', sandboxMode: 'danger-full-access' }),
+    adapter: codexText('gpt-6.3-astra', { authMode: 'api-key', sandboxMode: 'danger-full-access' }),
     secrets: { CODEX_API_KEY: required(env, 'OPENAI_API_KEY') } as Record<string, string>,
     install: 'npm install --global --include=optional @openai/codex@0.177.4 && codex --version',
   }

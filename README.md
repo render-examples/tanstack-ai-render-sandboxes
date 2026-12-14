@@ -21,7 +21,7 @@ Set `RENDER_API_KEY` and `RENDER_WORKSPACE_ID` in `.env`. The workspace ID start
 | Agent | Model | Key | Command |
 | --- | --- | --- | --- |
 | Anthropic Claude Code | `sonnet` | `ANTHROPIC_API_KEY` | `npm start -- claude` |
-| OpenAI Codex | `gpt-5.3-codex` | `OPENAI_API_KEY` | `npm start -- codex` |
+| OpenAI Codex | `gpt-6.3-astra` | `OPENAI_API_KEY` | `npm start -- codex` |
 
 Look for three exceptions on Friday and two on Monday. A negative delta means the bank deposited less than the ledger expected. Each successful run prints its own `output/<agent>-*/` directory with `reconcile.sql` and `exceptions.json`.
 
