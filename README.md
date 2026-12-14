@@ -2,7 +2,7 @@
 
 Friday’s ledger says payout `p-101` should clear for $97.50. The bank split it across two deposits totaling $95.00. Ask Claude Code or Codex to write a SQLite query that finds the $2.50 shortfall, missing deposits, and transfers without a ledger entry.
 
-The agent reads a synthetic statement and tests its query in a Render sandbox. A second sandbox runs the returned SQL against Friday’s data and a Monday statement the agent never sees. The app saves the query and exception report when every row matches.
+The agent writes `/workspace/query.sql` in a Render sandbox. The host downloads that file before teardown. A second sandbox checks the file’s SHA-256 digest and executes its contents against Friday’s data and a Monday statement the agent never sees. The app saves the query and exception report when every row matches.
 
 [Follow the guide](docs/guide.md) for a walkthrough with either agent, the expected payouts, and an exercise that changes Friday’s statement.
 
@@ -30,8 +30,8 @@ Look for three exceptions on Friday and two on Monday. A negative delta means th
 ## How the integration works
 
 - [Provider selection](src/providers.ts) picks a TanStack harness adapter and installs its CLI in the agent sandbox. The host uses the Render credentials to provision sandboxes.
-- [The agent](src/agent.ts) passes a workspace and the Render provider to `withSandbox()`. Both harnesses receive the same prompt, Friday fixture, and structured SQL response schema.
-- [The verifier](src/verify.ts) starts a separate sandbox with outbound network access denied and no model key. It checks the generated query against both statements, then terminates the sandbox. The agent sandbox uses TanStack’s `destroyOnComplete`. If a run is interrupted, check the sandbox IDs in Render. The configured runtime limits are ten minutes for the agent and three for verification.
+- [The agent](src/agent.ts) passes a workspace and the Render provider to `withSandbox()`. Both harnesses receive the same prompt and Friday fixture. The app downloads the final file with `fs.readBytes()` and terminates the agent sandbox in a `finally` block.
+- [The verifier](src/verify.ts) starts a separate sandbox with outbound network access denied and no model key. It checks the generated query against both statements, then terminates the sandbox. If a run is interrupted, check the sandbox IDs in Render. The configured runtime limits are ten minutes for the agent and three for verification.
 
 ## Development
 
