@@ -1,8 +1,8 @@
 # Run Claude Code or Codex in Render Sandboxes with TanStack AI
 
-Friday’s ledger says payout `p-101` should clear for $97.50. The bank split it into two deposits totaling $95.00. In this guide, you’ll use Claude Code or Codex to write a SQLite query that finds the $2.50 shortfall and flags other payouts that don’t balance.
+Use [TanStack AI](https://tanstack.com/ai/latest/docs/sandbox/overview) to run Claude Code or Codex inside a [Render sandbox](https://render.com/docs/sandboxes) from a TypeScript app. The agent reads a sample payout ledger and bank statement, then writes a SQLite query to find deposits that don’t match the ledger.
 
-You’ll run a small TypeScript app on your machine. It uses [TanStack AI](https://tanstack.com/ai/latest/docs/sandbox/overview) to run the agent in a [Render sandbox](https://render.com/docs/sandboxes) with Friday’s data. The app retrieves the agent’s `/workspace/query.sql` file before terminating its sandbox. A second sandbox runs that exact file against Friday’s statement and a Monday statement the agent never sees. You get the verified SQL and a JSON report to review.
+Your app downloads the SQL file and runs it in a fresh sandbox against both the original statement and a second one the agent hasn’t seen. When the checks pass, you get the verified query and a JSON report of the discrepancies.
 
 ## Prerequisites
 
@@ -64,7 +64,7 @@ npm start -- codex
 
 The example installs the Codex CLI in the agent sandbox and selects `gpt-6.3-astra`. It passes your OpenAI key to the sandbox as `CODEX_API_KEY`. [TanStack Codex adapter](https://tanstack.com/ai/latest/docs/adapters/codex)
 
-Look for `Retrieved query.sql` and `Verifier query.sql SHA-256` in the output. The two hashes should match for your run. After executing that file, the app prints `Verified friday with 3 exceptions` and `Verified monday with 2 exceptions`, followed by the rows below. All amounts are in cents. A negative delta means the bank deposited less than the ledger expected.
+Look for `Retrieved query.sql` and `Verifier query.sql SHA-256` in the output. The two hashes should match for your run. After executing that file, the app prints `Verified friday with 3 exceptions` and `Verified monday with 2 exceptions`, followed by the rows below. All amounts are in cents.
 
 | Statement | Payout | Expected | Deposited | Delta |
 | --- | --- | ---: | ---: | ---: |
@@ -73,6 +73,8 @@ Look for `Retrieved query.sql` and `Verifier query.sql SHA-256` in the output. T
 | Friday | p-103 | 0 | 700 | 700 |
 | Monday | p-200 | 2800 | 3000 | 200 |
 | Monday | p-202 | -600 | 0 | 600 |
+
+For `p-101`, two deposits total $95.00 against an expected $97.50. The `-250` delta is the $2.50 shortfall.
 
 Open the directory printed after `Saved verified query and exceptions to`. It contains `reconcile.sql`, a byte-for-byte copy of the agent’s `query.sql`, and `exceptions.json`, the checked rows. Each successful run gets its own directory. The SQL can vary between runs.
 

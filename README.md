@@ -1,8 +1,6 @@
 # Reconcile Payouts with TanStack AI and Render Sandboxes
 
-Friday’s ledger says payout `p-101` should clear for $97.50. The bank split it across two deposits totaling $95.00. Ask Claude Code or Codex to write a SQLite query that finds the $2.50 shortfall, missing deposits, and transfers without a ledger entry.
-
-The agent writes `/workspace/query.sql` in a Render sandbox. The host downloads that file before teardown. A second sandbox checks the file’s SHA-256 digest and executes its contents against Friday’s data and a Monday statement the agent never sees. The app saves the query and exception report when every row matches.
+Run Claude Code or Codex in a Render sandbox from a TypeScript app using TanStack AI. The agent writes a SQLite query to reconcile a sample payout ledger with bank deposits. The app retrieves the SQL file and verifies it against a second statement in a fresh sandbox before saving the query and a JSON report.
 
 [Follow the guide](docs/guide.md) for a walkthrough with either agent, the expected payouts, and an exercise that changes Friday’s statement.
 
