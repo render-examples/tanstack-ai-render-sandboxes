@@ -1,0 +1,172 @@
+# Run Claude Code or Codex in Render Sandboxes with TanStack AI
+
+Friday’s ledger says payout `p-101` should clear for $97.50. The bank split it into two deposits totaling $95.00. In this guide, you’ll use Claude Code or Codex to write a SQLite query that finds the $2.50 shortfall and flags other payouts that don’t balance.
+
+You’ll run a small TypeScript app on your machine. It uses [TanStack AI](https://tanstack.com/ai/latest/docs/sandbox/overview) to run the agent in a [Render sandbox](https://render.com/docs/sandboxes) with Friday’s data. A second sandbox runs the returned query against Friday’s statement and a Monday statement the agent never sees. You get the verified SQL and a JSON report to review.
+
+## Prerequisites
+
+- Git and [Node.js 24 or later](https://nodejs.org/en/download) with npm. The example installs the agent CLI inside the sandbox.
+- A Render workspace ID and an API key. Find the ID at the top of your workspace’s **Settings** page. For a scoped key, grant **Read & write** for **Sandbox lifecycle and snapshots** and **Execute** for **Sandbox execution and file transfer**. [Render API key scopes](https://render.com/docs/api-keys#sandboxes)
+- An [Anthropic API key](https://console.anthropic.com/settings/keys) for Claude Code or an [OpenAI API key](https://platform.openai.com/api-keys) for Codex. You need only the key for the agent you choose.
+
+Each full run uses two [billable Render sandboxes](https://render.com/docs/sandboxes-limits) and makes paid calls to your model provider. Both statements contain synthetic data.
+
+## Prompts for your coding agent
+
+### Run the example
+
+```md
+Follow https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/main/docs/guide.md to run the TypeScript example at https://github.com/render-examples/tanstack-ai-render-sandboxes. Ask which agent I want, Claude Code or Codex, if I haven’t specified one. Have me set the keys locally. Confirm one paid agent run and the two Render sandboxes before starting. Check that the saved report has three Friday exceptions and two Monday exceptions, including a 250-cent shortfall for p-101. Show me where the SQL and JSON were saved. If verification fails, report the error before retrying.
+```
+
+### Adapt it to your app
+
+```md
+Use https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/main/docs/guide.md and the TypeScript example at https://github.com/render-examples/tanstack-ai-render-sandboxes to add a payout reconciliation report to my app. Find the entry point that imports ledger events and bank transfers. Ask me which agent to use. Run the generated SQL in a separate Render sandbox. Exercise the app’s entry point with the example’s synthetic statements and show that the report flags the 250-cent shortfall for p-101 and the 200-cent surplus for p-200. Have me set credentials locally and confirm paid calls before running them.
+```
+
+## Setting up the example
+
+Clone the [example repository](https://github.com/render-examples/tanstack-ai-render-sandboxes) and install its locked dependencies. The repository includes the TanStack Render adapter.
+
+```shell
+git clone https://github.com/render-examples/tanstack-ai-render-sandboxes.git
+cd tanstack-ai-render-sandboxes
+npm ci --ignore-scripts
+cp .env.example .env
+chmod 600 .env
+```
+
+In `.env`, set `RENDER_API_KEY` and `RENDER_WORKSPACE_ID`. The workspace ID starts with `tea-`. The host app uses these values to create and terminate both sandboxes.
+
+## Running the reconciliation
+
+Choose one agent. Both read the same files and receive the same instructions. Run the command from the repository root.
+
+### Claude Code
+
+Set `ANTHROPIC_API_KEY` in `.env` and run the following command.
+
+```shell
+npm start -- claude
+```
+
+The example installs Claude Code in the agent sandbox and selects its `sonnet` model alias. [TanStack Claude Code adapter](https://tanstack.com/ai/latest/docs/adapters/claude-code)
+
+### Codex
+
+Set `OPENAI_API_KEY` in `.env` and run the following command.
+
+```shell
+npm start -- codex
+```
+
+The example installs the Codex CLI in the agent sandbox and selects `gpt-6.3-astra`. It passes your OpenAI key to the sandbox as `CODEX_API_KEY`. [TanStack Codex adapter](https://tanstack.com/ai/latest/docs/adapters/codex)
+
+The app prints the agent and verification sandbox IDs, then the exceptions below. All amounts are in cents. A negative delta means the bank deposited less than the ledger expected.
+
+| Statement | Payout | Expected | Deposited | Delta |
+| --- | --- | ---: | ---: | ---: |
+| Friday | p-101 | 9750 | 9500 | -250 |
+| Friday | p-102 | 3100 | 0 | -3100 |
+| Friday | p-103 | 0 | 700 | 700 |
+| Monday | p-200 | 2800 | 3000 | 200 |
+| Monday | p-202 | -600 | 0 | 600 |
+
+Open the directory printed after `Saved verified query and exceptions to`. It contains `reconcile.sql`, the agent’s query, and `exceptions.json`, the checked rows. Each successful run gets its own directory. The SQL can vary between runs.
+
+## Connecting TanStack AI to Render
+
+The host app chooses the [agent adapter and CLI install command](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/src/providers.ts). TanStack’s `renderSandbox()` supplies the machine where the CLI runs. In the excerpt below, `files` contains the SQLite schema, Friday’s statement, and a Python script that runs a query against the statement. [Full agent source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/src/agent.ts)
+
+`src/agent.ts`
+
+```typescript
+import { renderSandbox } from '@tanstack/ai-sandbox-render'
+
+// Inside writeQuery()
+const sandbox = defineSandbox({
+  id: 'payout-reconciliation',
+  provider: renderSandbox({ timeoutSeconds: 600 }),
+  workspace: defineWorkspace({
+    source: { type: 'none' },
+    skills: files,
+    secrets: createSecrets(agent.secrets),
+    setup: [agent.install],
+  }),
+  lifecycle: { reuse: 'none', destroyOnComplete: true },
+  fileEvents: false,
+  hooks: { onReady: (handle) => console.log('Agent sandbox', handle.id) },
+})
+```
+
+The prompt asks the agent to count each ledger event ID once, subtract refunds and fees, and sum every bank transfer. Two transfers with the same amount can both be real. The agent gets the command to test its query on Friday’s statement. Both adapters use the same [`chat()` call](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/src/agent.ts).
+
+`src/agent.ts`
+
+```typescript
+const result = await chat({
+  threadId: crypto.randomUUID(),
+  adapter: agent.adapter,
+  middleware: [withSandbox(sandbox)],
+  messages: [{ role: 'user', content: prompt }],
+  outputSchema: z.object({ sql: z.string() }),
+  stream: false,
+  abortController,
+})
+```
+
+`withSandbox(sandbox)` connects the agent to its workspace. The output schema gives the app a string in `result.sql`. To establish that the string is a correct query, the app executes it.
+
+## Verifying the generated SQL
+
+The verifier creates a fresh sandbox with outbound network access denied. It receives the SQL, both original statements, the schema, and the query runner. It receives no model key. [Verifier source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/src/verify.ts)
+
+`src/verify.ts`
+
+```typescript
+const verifier = await renderSandbox({ timeoutSeconds: 180 }).create({
+  policy: { capabilities: { network: 'deny' } },
+  signal,
+})
+```
+
+Monday’s payout `p-200` tests two rules at once. The $10 refund appears twice with the same event ID, so the query should subtract it once. Two $15 deposits have different transfer IDs, so it should count both. After the $2 fee, the ledger expects $28 and the bank deposited $30. [Monday’s statement](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/fixtures/monday.sql)
+
+The Python runner executes the query in a read-only SQLite connection after loading each statement. The host compares every returned row with the [expected results](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/481592a7cc31e33957b5a1f328ecdec95cbd0c1f/src/statements.ts) before saving anything. TanStack terminates the agent sandbox when the turn ends. The verifier terminates its sandbox in a `finally` block.
+
+## Troubleshooting
+
+<details>
+<summary>Why did Friday fail with <code>no such table: ledger_events</code>?</summary>
+
+The query used an invented table name. Check the two table names in `fixtures/schema.sql`, `ledger` and `bank`. Run the same agent command again to generate a fresh query. If the error repeats, name both tables explicitly in the prompt in `src/agent.ts`. A successful run prints both statements and the output directory.
+
+</details>
+
+<details>
+<summary>Why does the app reject my key after I set it in <code>.env</code>?</summary>
+
+An exported shell variable overrides the matching entry in `.env`. For a Render authentication error, run `unset RENDER_API_KEY` in that terminal if you intend to use the file’s value. For a model authentication error, do the same for `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Rerun the same command from the directory containing `.env`.
+
+</details>
+
+<details>
+<summary>How do I clean up after an interrupted run?</summary>
+
+Check the printed sandbox IDs in the Render Dashboard. If either sandbox is still active, terminate it. The example sets a ten-minute runtime limit for the agent and three minutes for verification. [Terminating a sandbox](https://render.com/docs/sandboxes-creating#terminating-a-sandbox)
+
+</details>
+
+## Going further
+
+Try a statement in which a missing deposit arrives. In `fixtures/friday.sql`, append this transfer.
+
+`fixtures/friday.sql`
+
+```sql
+INSERT INTO bank VALUES ('tr-5', 'p-102', 3100);
+```
+
+The ledger already expects 3100 cents for `p-102`, so that payout now balances. Remove only the `p-102` row from the expected Friday results in `src/statements.ts`. Run your chosen agent again. Friday should now have two exceptions, `p-101` and `p-103`, and Monday should still have two.

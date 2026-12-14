@@ -7,9 +7,20 @@ Tested on December 14, 2026.
 | Local type check and six tests | Passed with Node.js 24.18.0 and Python 3.14.3. Checks cover both provider configurations, both reference statements, missing credentials, a replayed-refund error, and rejection of a write query. |
 | Reference SQL on Render | A default `1c-2g` sandbox with outbound network denied and Python 3.11.2 ran the repository’s query runner and reference SQL. Friday and Monday returned the five rows below. The sandbox was terminated after the run. |
 | CLI installation on Render | The default image had Node.js 24.22.1 and npm 11.19.1. Both pinned installs completed. The binaries reported `2.1.346 (Claude Code)` and `codex-cli 0.177.4`. |
-| End-to-end model runs | Claude Code passed on its first run. Codex passed on its second. Both saved the five expected rows for Friday and Monday. |
+| End-to-end model runs | Claude Code (Sonnet) and Codex (GPT-6.3 Astra) each passed on the first attempt at the guide revision. Both produced the same five verified rows. |
 
-## Hosted model runs
+## Runs used in the guide
+
+Both commands ran on [revision 481592a](https://github.com/render-examples/tanstack-ai-render-sandboxes/commit/481592a7cc31e33957b5a1f328ecdec95cbd0c1f). Each verifier checked Friday and Monday. The reports were byte-identical and matched the reference results below.
+
+| Command | Model | Agent sandbox | Verifier sandbox |
+| --- | --- | --- | --- |
+| `npm start -- claude` | `sonnet` | `sbx-18p4gdcftl7qvcj2c73edrqmg` | `sbx-18p4gdcftlgjl550s73acgl50` |
+| `npm start -- codex` | `gpt-6.3-astra` | `sbx-18p4gdcftkl0473hc73drdrng` | `sbx-18p4gdcftku3ncjis73eoptqg` |
+
+Render confirmed that both verifiers had outbound network access denied and all four sandboxes terminated. With the extra 3100-cent deposit from the guide’s extension, both saved queries returned only `p-101` and `p-103` for Friday.
+
+## Earlier runs with the original Codex default
 
 On [commit 94dbfaf](https://github.com/render-examples/tanstack-ai-render-sandboxes/commit/94dbfafd53e53bae3b4f0942c206345e1b5fc908), each agent received the Friday fixture. A fresh verifier executed the submitted SQL on Friday and the held-out Monday fixture. The two successful runs produced different SQL and byte-identical `exceptions.json` files.
 

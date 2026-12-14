@@ -4,6 +4,8 @@ Friday’s ledger says payout `p-101` should clear for $97.50. The bank split it
 
 The agent reads a synthetic statement and tests its query in a Render sandbox. A second sandbox runs the returned SQL against Friday’s data and a Monday statement the agent never sees. The app saves the query and exception report when every row matches.
 
+[Follow the guide](docs/guide.md) for a walkthrough with either agent, the expected payouts, and an exercise that changes Friday’s statement.
+
 ## Run the example
 
 Use Node.js 24 or later and npm. You need a Render workspace with Sandboxes access and an API key for the agent you choose. A full run uses two short-lived Render sandboxes and calls one model provider. [Render Sandboxes setup](https://render.com/docs/sandboxes#2-set-up-credentials)
