@@ -26,4 +26,5 @@ def reconcile(schema, statement, query):
 
 
 if __name__ == "__main__":
-    print(json.dumps(reconcile(*(Path(arg).read_text() for arg in sys.argv[1:]))))
+    schema, statement, query = map(Path, sys.argv[1:])
+    print(json.dumps(reconcile(schema.read_text(), statement.read_text(), query.read_bytes().decode("utf-8"))))
