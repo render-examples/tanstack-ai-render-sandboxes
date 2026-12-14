@@ -1,0 +1,25 @@
+{
+  "name": "tanstack-ai-render-sandboxes",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@tanstack/ai": "1.13.1",
+    "@tanstack/ai-claude-code": "1.2.0",
+    "@tanstack/ai-codex": "1.3.0",
+    "@tanstack/ai-sandbox": "1.7.2",
+    "@tanstack/ai-sandbox-render": "file:vendor/tanstack-ai-sandbox-render.tgz",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
+  }
+}
