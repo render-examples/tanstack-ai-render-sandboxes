@@ -131,7 +131,7 @@ try {
 
 ## Verifying the generated SQL
 
-The verifier creates a fresh sandbox with outbound network access denied. The app uploads the downloaded bytes to `/workspace/query.sql` and checks the SHA-256 digest inside the verifier. Only a matching file proceeds to execution against the two original statements. It receives no model key. [Verifier source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/verify.ts)
+The verifier creates a fresh sandbox with outbound network access denied and no model key. [Verifier source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/verify.ts)
 
 `src/verify.ts`
 
@@ -141,6 +141,8 @@ const verifier = await renderSandbox({ timeoutSeconds: 180 }).create({
   signal,
 })
 ```
+
+The app uploads the downloaded bytes to the verifier and compares the SHA-256 digest on disk with the digest it calculated on retrieval. A mismatch stops the run before SQLite executes the file.
 
 `src/verify.ts`
 
