@@ -80,7 +80,9 @@ Open the directory printed after `Saved verified query and exceptions to`. It co
 
 ## Connecting TanStack AI to Render
 
-The host app chooses the [agent adapter and CLI install command](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/providers.ts). TanStack’s `renderSandbox()` supplies the machine where the CLI runs. In the excerpt below, `files` contains the SQLite schema, Friday’s statement, and a Python script that runs a query against the statement. [Full agent source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/agent.ts)
+When you run `npm start -- claude`, TanStack AI uses its Claude Code adapter. Running `npm start -- codex` selects its Codex adapter. In both cases, the app installs the agent’s CLI inside the Render sandbox during workspace setup. [See the configuration for each agent](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/providers.ts)
+
+Both agents start with the same workspace. In the excerpt below, `files` contains the SQLite schema, Friday’s statement, and the Python script that tests a query against it. [Full agent source](https://github.com/render-examples/tanstack-ai-render-sandboxes/blob/d4db672161fdee8beca1df7d618499a0bcf8a736/src/agent.ts)
 
 `src/agent.ts`
 
